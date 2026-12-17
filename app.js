@@ -10010,41 +10010,50 @@ window.addEventListener("online", () => {
   }
 
   function enhanceTabsAndCards(){
-    const modal = document.getElementById("playerModal");
-    if(modal && modal.style.display === "flex") return;
+    try{
+      const modal = document.getElementById("playerModal");
+      if(modal && modal.style.display === "flex") return;
 
-    const btns = document.querySelectorAll("button, .tab, [role='tab']");
-    for(let i = 0; i < btns.length; i++){
-      const b = btns[i];
-      if(b.closest("#playerModal")) continue;
-      if((b.textContent || "").trim().toUpperCase() === "LECTURES"){
-        const bar = b.parentElement;
-        if(bar && /OVERVIEW/i.test(bar.textContent || "")){
-          bar.classList.add("v33-royal-tabs");
-          break;
+      const btns = document.querySelectorAll("button, .tab, [role='tab']");
+      for(let i = 0; i < btns.length; i++){
+        const b = btns[i];
+        if(b.closest("#playerModal")) continue;
+        if((b.textContent || "").trim().toUpperCase() === "LECTURES"){
+          const bar = b.parentElement;
+          if(bar && /OVERVIEW/i.test(bar.textContent || "")){
+            bar.classList.add("v33-royal-tabs");
+            break;
+          }
         }
       }
+
+      const root = document.getElementById("app") || document.getElementById("main") || document.body;
+      if(!root) return;
+
+      const bgScan = document.getElementById("batchGrid");
+      if(bgScan){
+        bgScan.querySelectorAll("span:not([data-v42b]), div:not([data-v42b]), button:not([data-v42b])").forEach(el => {
+          el.dataset.v42b = "1";
+          if(el.children.length > 0) return;
+          const tx = (el.textContent || "").replace(/\s+/g, " ").trim();
+          if(/^veer free batch$/i.test(tx)) el.classList.add("v33-card-vfb-badge");
+          else if(/^access batch/i.test(tx)) el.classList.add("v33-access-btn");
+        });
+      }
+
+      root.querySelectorAll(".card:not(.v33-lux-card), .bcard:not(.v33-lux-card), .batch-card:not(.v33-lux-card), .subj:not(.v33-lux-card), .topic:not(.v33-lux-card), .lec:not(.v33-lux-card)").forEach(c => {
+        if(c.closest("#playerModal, .v33-royal-banner, .v33-header-shell")) return;
+        c.classList.add("v33-lux-card");
+      });
+    }catch(e){
+      console.error("[V42 enhanceTabsAndCards]", e);
     }
-
-    const bgScan = document.getElementById("batchGrid");
-    if(bgScan && !bgScan.dataset.v41Badged){ bgScan.dataset.v41Badged = "1"; bgScan.querySelectorAll("span, div, button").forEach(el => {
-      if(el.closest("#playerModal, .v33-header-shell, .v33-royal-banner")) return;
-      if(el.children.length > 0) return;
-      const tx = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if(/^veer free batch$/i.test(tx)) el.classList.add("v33-card-vfb-badge");
-      else if(/^access batch/i.test(tx)) el.classList.add("v33-access-btn");
-    }); }
-
-    root.querySelectorAll(".card, .bcard, .batch-card, .subj, .topic, .lec").forEach(c => {
-      if(c.closest("#playerModal, .v33-royal-banner, .v33-header-shell")) return;
-      c.classList.add("v33-lux-card");
-    });
   }
 
   function applyAllV33(){
-    enhanceMainHeader();
-    enhanceSelectedBatchBanner();
-    enhanceTabsAndCards();
+    try{ enhanceMainHeader(); }catch(e){}
+    try{ enhanceSelectedBatchBanner(); }catch(e){}
+    try{ enhanceTabsAndCards(); }catch(e){}
   }
 
   function scheduleV33(){
@@ -11058,7 +11067,7 @@ window.addEventListener("online", () => {
 boot();
 
 /* VEER_V40_VER_START */
-window.__VEER_BUILD_VER = "v41";
+window.__VEER_BUILD_VER = "v42";
 /* VEER_V40_VER_END */
 /* VEER_V41_TURBO_FIT_JS_START */
 ;(function(){

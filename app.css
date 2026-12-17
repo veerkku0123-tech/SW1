@@ -2937,3 +2937,26 @@ html:not(.veer-player-lock) .v41-perf-card{
   contain:layout style paint!important;
 }
 /* VEER_V41_SMOOTH_ZOOM_FIT_CSS_END */
+/* VEER_V42_GRID_READABLE_CSS_START */
+@media (min-width: 760px) and (pointer: coarse){
+  #batchGrid{
+    display:grid!important;
+    grid-template-columns:repeat(2, minmax(0, 1fr))!important;
+    gap:16px!important;
+  }
+}
+@media (min-width: 1020px) and (pointer: fine){
+  #batchGrid{
+    display:grid!important;
+    grid-template-columns:repeat(3, minmax(0, 1fr))!important;
+    gap:20px!important;
+  }
+}
+@media (min-width: 1420px) and (pointer: fine){
+  #batchGrid{
+    display:grid!important;
+    grid-template-columns:repeat(4, minmax(0, 1fr))!important;
+    gap:20px!important;
+  }
+}
+/* VEER_V42_GRID_READABLE_CSS_END */

@@ -1,5 +1,5 @@
-const CACHE_NAME = "veer-cf-v41-aa66442f";
-const CORE = ["./", "./index.html", "./app.css?v=aa66442f", "./app.js?v=aa66442f", "./veer_warm_frame.html", "./chunks_manifest.json?v=26981740", "./hls.min.js?v=26981740", "./thumbs.json?v=26981740"];
+const CACHE_NAME = "veer-cf-v42-0633f06c";
+const CORE = ["./", "./index.html", "./app.css?v=0633f06c", "./app.js?v=0633f06c", "./veer_warm_frame.html", "./chunks_manifest.json?v=26981740", "./hls.min.js?v=26981740", "./thumbs.json?v=26981740"];
 
 self.addEventListener("install", (ev) => {
   self.skipWaiting();
