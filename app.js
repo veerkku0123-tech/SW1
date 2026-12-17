@@ -10026,14 +10026,14 @@ window.addEventListener("online", () => {
       }
     }
 
-    const root = document.getElementById("app") || document.getElementById("main") || document.body;
-    root.querySelectorAll("span, div, button").forEach(el => {
+    const bgScan = document.getElementById("batchGrid");
+    if(bgScan && !bgScan.dataset.v41Badged){ bgScan.dataset.v41Badged = "1"; bgScan.querySelectorAll("span, div, button").forEach(el => {
       if(el.closest("#playerModal, .v33-header-shell, .v33-royal-banner")) return;
       if(el.children.length > 0) return;
       const tx = (el.textContent || "").replace(/\s+/g, " ").trim();
       if(/^veer free batch$/i.test(tx)) el.classList.add("v33-card-vfb-badge");
       else if(/^access batch/i.test(tx)) el.classList.add("v33-access-btn");
-    });
+    }); }
 
     root.querySelectorAll(".card, .bcard, .batch-card, .subj, .topic, .lec").forEach(c => {
       if(c.closest("#playerModal, .v33-royal-banner, .v33-header-shell")) return;
@@ -10052,7 +10052,7 @@ window.addEventListener("online", () => {
     v33Timer = setTimeout(() => {
       v33Timer = null;
       applyAllV33();
-    }, 55);
+    }, 130);
   }
 
   function bootV33(){
@@ -11058,5 +11058,120 @@ window.addEventListener("online", () => {
 boot();
 
 /* VEER_V40_VER_START */
-window.__VEER_BUILD_VER = "v40";
+window.__VEER_BUILD_VER = "v41";
 /* VEER_V40_VER_END */
+/* VEER_V41_TURBO_FIT_JS_START */
+;(function(){
+  if(window.__VEER_V41_TURBO_FIT) return;
+  window.__VEER_V41_TURBO_FIT = true;
+
+  let v41Raf = 0;
+
+  function fitBannerSafely(){
+    const banner = document.getElementById("veerBatchBanner") || document.querySelector(".v33-royal-banner");
+    if(!banner || banner.offsetParent === null) return;
+    const titleEl = banner.querySelector(".v33-batch-title, .vbb-name");
+    if(!titleEl) return;
+
+    const pill = banner.querySelector(".v33-vfb-pill");
+    const pillW = pill ? Math.ceil(pill.getBoundingClientRect().width) : 0;
+    const cs = getComputedStyle(banner);
+    const padX = (parseFloat(cs.paddingLeft) || 14) + (parseFloat(cs.paddingRight) || 11);
+    const maxAvail = Math.max(96, Math.floor(banner.clientWidth - pillW - padX - 14));
+
+    const isDesktop = window.innerWidth >= 760;
+    const maxPx = isDesktop ? 23 : 16.8;
+    const minPx = isDesktop ? 14 : 11;
+
+    titleEl.style.whiteSpace = "nowrap";
+    titleEl.style.overflow = "hidden";
+    titleEl.style.textOverflow = "ellipsis";
+    titleEl.style.fontSize = maxPx + "px";
+
+    let sz = maxPx;
+    let guard = 0;
+    while(sz > minPx && (titleEl.scrollWidth > Math.min(titleEl.clientWidth || maxAvail, maxAvail) + 1) && guard < 36){
+      sz = Math.round((sz - 0.5) * 10) / 10;
+      titleEl.style.fontSize = sz + "px";
+      guard++;
+    }
+  }
+
+  function enhanceOverflowAndPerf(){
+    const modal = document.getElementById("playerModal");
+    if(modal && modal.style.display === "flex") return;
+
+    const root = document.getElementById("app") || document.getElementById("main");
+    if(!root) return;
+
+    // 1) Wrap every Class Notes PDF buttons row so PDF 1..PDF 8 NEVER push page wider than 100%
+    const btns = root.querySelectorAll("button:not([data-v41p]), a:not([data-v41p])");
+    for(let i = 0; i < btns.length; i++){
+      const b = btns[i];
+      b.dataset.v41p = "1";
+      const tx = (b.textContent || "").trim();
+      if(/^pdf\s*\d+/i.test(tx) || /\bnotes?\b/i.test(tx) && tx.length < 18){
+        const par = b.parentElement;
+        if(par && par !== root && !par.classList.contains("v41-pdf-wrap")){
+          par.classList.add("v41-pdf-wrap");
+        }
+      }
+      // Mark parent lecture card for CSS content-visibility virtualization
+      if(/^▶?\s*play$/i.test(tx)){
+        const card = b.closest(".v33-lux-card, .lec, .card");
+        if(card && !card.classList.contains("v41-perf-card")){
+          card.classList.add("v41-perf-card");
+        }
+      }
+    }
+
+    // 2) Async lazy image decoding on all thumbnails for stutter-free scrolling
+    const imgs = root.querySelectorAll("img:not([data-v41img])");
+    for(let i = 0; i < imgs.length; i++){
+      const im = imgs[i];
+      im.dataset.v41img = "1";
+      try{
+        if(!im.getAttribute("loading")) im.setAttribute("loading", "lazy");
+        im.decoding = "async";
+      }catch(e){}
+    }
+
+    // 3) Re-fit batch banner title inside exact available width
+    fitBannerSafely();
+  }
+
+  function scheduleV41(){
+    if(v41Raf) return;
+    v41Raf = requestAnimationFrame(() => {
+      v41Raf = 0;
+      enhanceOverflowAndPerf();
+    });
+  }
+
+  function bootV41(){
+    scheduleV41();
+    setTimeout(scheduleV41, 140);
+    if(document.fonts && document.fonts.ready){
+      document.fonts.ready.then(fitBannerSafely).catch(() => {});
+    }
+    const root = document.getElementById("app") || document.getElementById("main") || document.body;
+    if(root && typeof MutationObserver !== "undefined"){
+      let mt = null;
+      new MutationObserver(() => {
+        if(mt) return;
+        mt = setTimeout(() => { mt = null; scheduleV41(); }, 90);
+      }).observe(root, { childList: true, subtree: true });
+    }
+    window.addEventListener("resize", scheduleV41, { passive: true });
+    window.addEventListener("orientationchange", () => setTimeout(scheduleV41, 120), { passive: true });
+    window.addEventListener("hashchange", () => setTimeout(scheduleV41, 60), { passive: true });
+    window.addEventListener("pageshow", () => setTimeout(scheduleV41, 60), { passive: true });
+  }
+
+  if(document.readyState === "loading"){
+    window.addEventListener("DOMContentLoaded", bootV41, { once: true });
+  }else{
+    bootV41();
+  }
+})();
+/* VEER_V41_TURBO_FIT_JS_END */

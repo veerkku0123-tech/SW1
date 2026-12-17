@@ -2761,3 +2761,179 @@ box-shadow:0 6px 16px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,241,196,.18)!impor
   }
 }
 /* VEER_V40_DESKTOP_FORCE_CSS_END */
+/* VEER_V41_SMOOTH_ZOOM_FIT_CSS_START */
+/* 1. ENABLE 2-FINGER PINCH ZOOM + PREVENT RANDOM HORIZONTAL SHIFT / AUTO-ZOOM */
+html:not(.veer-player-lock),
+html:not(.veer-player-lock) body{
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:clip!important;
+  touch-action:auto!important;
+  -webkit-text-size-adjust:100%!important;
+  text-size-adjust:100%!important;
+  box-sizing:border-box!important;
+  overscroll-behavior-x:none!important;
+}
+
+/* Prevent search/input tap from triggering accidental browser auto-zoom */
+html:not(.veer-player-lock) input,
+html:not(.veer-player-lock) select,
+html:not(.veer-player-lock) textarea{
+  font-size:16px!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+
+/* 2. STRICT MOBILE FIT (< 760px): ZERO RIGHT-EDGE CLIPPING ON ANY PAGE OR REFRESH */
+@media (max-width: 759px){
+  html:not(.veer-player-lock) #app,
+  html:not(.veer-player-lock) #main,
+  html:not(.veer-player-lock) main,
+  html:not(.veer-player-lock) .wrap,
+  html:not(.veer-player-lock) .container,
+  html:not(.veer-player-lock) #app > div,
+  html:not(.veer-player-lock) #main > div,
+  html:not(.veer-player-lock) main > div{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    overflow-x:clip!important;
+  }
+
+  /* Keep preferred full-width single-card Home layout cleanly locked inside 100% width */
+  #batchGrid{
+    display:grid!important;
+    grid-template-columns:minmax(0, 1fr)!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+
+  #batchGrid > .bcard,
+  #batchGrid .bcard,
+  html:not(.veer-player-lock) .v33-lux-card,
+  html:not(.veer-player-lock) .lec,
+  html:not(.veer-player-lock) .card{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+
+  /* Selected Batch Hero Banner: 1-line title + VIP pill NEVER cut off on right */
+  #veerBatchBanner,
+  .v33-royal-banner{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    gap:8px!important;
+    padding:12px 11px 12px 14px!important;
+  }
+  .v33-banner-left{
+    flex:1 1 0%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    overflow:hidden!important;
+  }
+  #veerBatchBanner .vbb-name,
+  .v33-royal-banner .v33-batch-title{
+    max-width:100%!important;
+    min-width:0!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+  }
+  .v33-vfb-pill{
+    flex:0 0 auto!important;
+    max-width:44%!important;
+    padding:6px 10px!important;
+    font-size:10.8px!important;
+    gap:4px!important;
+    box-sizing:border-box!important;
+  }
+
+  /* Tabs Bar (OVERVIEW | LIVE | LECTURES | SHEETS): always 4 equal columns inside screen */
+  .v33-royal-tabs{
+    display:grid!important;
+    grid-template-columns:repeat(4, minmax(0, 1fr))!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    gap:4px!important;
+    padding:5px!important;
+    box-sizing:border-box!important;
+  }
+  .v33-royal-tabs > *{
+    width:100%!important;
+    min-width:0!important;
+    padding:8px 3px!important;
+    font-size:clamp(10px, 2.85vw, 12.5px)!important;
+    text-align:center!important;
+    justify-content:center!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    box-sizing:border-box!important;
+  }
+
+  /* Search wrapper cleanly fits inside 100% width */
+  html:not(.veer-player-lock) .v33-lux-search,
+  html:not(.veer-player-lock) .search-wrap,
+  html:not(.veer-player-lock) .searchbox{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+}
+
+/* 3. CLASS NOTES PDF BUTTONS: ALWAYS WRAP CLEANLY (NEVER PUSH PAGE WIDTH PAST 100%) */
+.v41-pdf-wrap{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:8px!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+}
+.v41-pdf-wrap > *{
+  flex:0 0 auto!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+
+/* Ensure thumbnails & media never stretch card width */
+html:not(.veer-player-lock) #app img,
+html:not(.veer-player-lock) #main img{
+  max-width:100%!important;
+}
+
+/* 4. TURBO 60/120FPS PERFORMANCE (GPU-SAFE LUXURY LOOK + CONTENT-VISIBILITY) */
+/* Keep rich 24K metallic gold gradient crisp without continuous 60fps CPU/GPU repaint loop */
+.v33-header-shell .v33-brand-title,
+#topTitle.v33-brand-title{
+  animation:none!important;
+  background-position:18% 50%!important;
+}
+.v33-vfb-pill::after{
+  animation:none!important;
+  transform:translateX(20%) skewX(-22deg)!important;
+  opacity:.35!important;
+}
+
+/* Virtualize off-screen batch & lecture cards so scrolling 500+ items stays buttery smooth */
+html:not(.veer-player-lock) #batchGrid > .bcard,
+html:not(.veer-player-lock) .v41-perf-card{
+  content-visibility:auto!important;
+  contain-intrinsic-size:auto 290px!important;
+  contain:layout style paint!important;
+}
+/* VEER_V41_SMOOTH_ZOOM_FIT_CSS_END */
