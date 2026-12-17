@@ -10086,6 +10086,14 @@ window.addEventListener("online", () => {
      =============================================================== */
   (function forceHomeOnFreshOpen(){
     try{
+      const __ne = performance.getEntriesByType && performance.getEntriesByType('navigation');
+      const __isRel = (__ne && __ne[0] && (__ne[0].type === 'reload' || __ne[0].type === 'back_forward')) || (performance.navigation && performance.navigation.type === 1);
+      const __sameTab = !!sessionStorage.getItem('veer_v40_tab_alive');
+      sessionStorage.setItem('veer_v40_tab_alive', '1');
+      if(__isRel || __sameTab) return;
+    }catch(e){}
+    
+    try{
       // Clear any saved last-route / last-batch state so reopening always opens Home (All Batches)
       const routeKeyRe = /(last_?(route|hash|batch|view|state|tab|url)|saved_?(route|hash|batch)|veer_last_view|resume_?route)/i;
       for(const st of [window.localStorage, window.sessionStorage]){
@@ -11048,3 +11056,7 @@ window.addEventListener("online", () => {
 })();
 /* VEER_V34_LOCK_HOME_JS_END */
 boot();
+
+/* VEER_V40_VER_START */
+window.__VEER_BUILD_VER = "v40";
+/* VEER_V40_VER_END */

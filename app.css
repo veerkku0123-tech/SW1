@@ -2734,3 +2734,30 @@ box-shadow:0 6px 16px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,241,196,.18)!impor
 *{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;background:#050814;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}header{padding:10px 14px;background:#0b1124;border-bottom:1px solid rgba(148,163,184,.2);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}main{flex:1;display:flex;align-items:center;justify-content:center;background:#000}video{width:100%;height:100%;max-height:100%;object-fit:contain;background:#000}
 *{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;height:100%;background:#050814;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column}header{padding:10px 14px;background:#0b1124;font-size:13px;font-weight:700}main{flex:1;background:#000;display:flex}video{width:100%;height:100%;object-fit:contain;background:#000}
 *{margin:0;padding:0}html,body{width:100%;height:100%;background:#000;overflow:hidden}#v{width:100%;height:100%;object-fit:contain;background:#000}
+/* VEER_V40_DESKTOP_FORCE_CSS_START */
+@media (min-width: 760px){
+  html:not(.veer-player-lock) body,
+  html:not(.veer-player-lock) #app,
+  html:not(.veer-player-lock) #main,
+  html:not(.veer-player-lock) main,
+  html:not(.veer-player-lock) .page,
+  html:not(.veer-player-lock) .view,
+  html:not(.veer-player-lock) #batchView,
+  html:not(.veer-player-lock) #homeView{
+    justify-content:flex-start!important;
+    align-content:flex-start!important;
+    min-height:0!important;
+  }
+  html:not(.veer-player-lock) #app > div,
+  html:not(.veer-player-lock) #main > div,
+  html:not(.veer-player-lock) main > div{
+    width:100%!important;
+    max-width:1140px!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    margin-top:0!important;
+    min-height:0!important;
+    justify-content:flex-start!important;
+  }
+}
+/* VEER_V40_DESKTOP_FORCE_CSS_END */

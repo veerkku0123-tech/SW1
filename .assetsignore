@@ -1,3 +1,9 @@
+.git
+.git/**
+.wrangler
+.wrangler/**
+.github
+.github/**
 worker.js
 wrangler.jsonc
 wrangler.toml
