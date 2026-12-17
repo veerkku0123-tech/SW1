@@ -1,0 +1,14 @@
+/*.json
+  Cache-Control: public, max-age=31536000, immutable
+/app.js
+  Cache-Control: public, max-age=31536000, immutable
+/app.css
+  Cache-Control: public, max-age=31536000, immutable
+/hls.min.js
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/veer_warm_frame.html
+  Cache-Control: no-cache
