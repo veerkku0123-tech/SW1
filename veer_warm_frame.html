@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Veer Watch Frame</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
+  body.standalone{display:flex;flex-direction:column;background:#050814;color:#f8fafc}
+  #bar{display:none;align-items:center;gap:10px;padding:10px 14px;background:#0b1124;border-bottom:1px solid rgba(245,196,81,.28)}
+  body.standalone #bar{display:flex}
+  #barTitle{flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #barLink{flex-shrink:0;padding:6px 11px;border-radius:8px;background:#f59e0b;color:#060913;font-size:11.5px;font-weight:800;text-decoration:none}
+  #wrap{flex:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#000;position:relative}
+  #v{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+</style>
+<script src="./hls.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';document.head.appendChild(s);"></script>
+</head>
+<body>
+<div id="bar"><span id="barTitle">Veer Player</span><a id="barLink" href="#" target="_blank" rel="noopener noreferrer">Direct Link</a></div>
+<div id="wrap"><video id="v" controls autoplay playsinline preload="auto" controlsList="nodownload" referrerpolicy="no-referrer"></video></div>
+<script>
+(function(){
+  const v = document.getElementById("v");
+  let hls = null, curRun = 0, curRaw = "", curMode = "mp4", curProxyUsed = false;
+  let smoothOn = true, userPicked = false, targetRate = 1.0;
+  let firstFrameSent = false, locked = false, metaSent = false;
+  let stepTimer = null, blackTimer = null, hlsMediaRetries = 0, standaloneFailCb = null;
+
+  function post(obj){ try{ if(window.parent && window.parent !== window) window.parent.postMessage(obj, "*"); }catch(e){} }
+  function clearTimers(){ if(stepTimer){ clearTimeout(stepTimer); stepTimer = null; } if(blackTimer){ clearTimeout(blackTimer); blackTimer = null; } }
+  function cleanupMedia(){
+    clearTimers(); firstFrameSent = false; locked = false; metaSent = false; hlsMediaRetries = 0;
+    if(hls){ try{ hls.destroy(); }catch(e){} hls = null; }
+    try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){}
+  }
+  function applyRate(){
+    const r = (isFinite(targetRate) && targetRate > 0) ? targetRate : 1.0;
+    try{ v.playbackRate = r; }catch(e){}
+    post({ type: "veer_speed_ack", actual: v.playbackRate || r, runId: curRun });
+  }
+  function tryDirectPlay(){
+    try{ v.defaultMuted = false; v.muted = false; v.volume = 1.0; v.removeAttribute("muted"); }catch(e){}
+    const p = v.play();
+    if(p && typeof p.catch === "function"){
+      p.catch(() => {
+        setTimeout(() => {
+          try{
+            v.muted = false; v.volume = 1.0;
+            v.play().catch(() => {
+              v.muted = true; v.play().catch(() => {});
+              document.addEventListener("pointerdown", () => { try{ v.muted = false; v.volume = 1.0; }catch(e){} }, { once: true, passive: true });
+            });
+          }catch(e){}
+        }, 30);
+      });
+    }
+  }
+  function emitMeta(){ if(metaSent) return; metaSent = true; post({ type: "veer_frame_meta", runId: curRun }); }
+  function emitReady(){
+    if(firstFrameSent) return;
+    if(v.videoWidth <= 0 && (v.currentTime || 0) < 0.15) return;
+    firstFrameSent = true; locked = true; clearTimers(); applyRate();
+    const lvls = (hls && hls.levels) ? hls.levels.map(l => ({ height: l.height || 0, bitrate: l.bitrate || 0 })) : [];
+    post({ type: "veer_frame_ready", runId: curRun, mode: curMode, proxied: curProxyUsed, height: v.videoHeight || 0, actualRate: v.playbackRate || targetRate, levels: lvls, currentLevel: hls ? hls.currentLevel : -1 });
+    post({ type: "veer_frame_playing", runId: curRun, height: v.videoHeight || 0 });
+  }
+  function startMp4(rawUrl, useProxy, runId, onFail){
+    curMode = "mp4"; curProxyUsed = !!useProxy;
+    try{ v.src = curProxyUsed ? ("/proxy?url=" + encodeURIComponent(rawUrl)) : rawUrl; v.load(); tryDirectPlay(); }
+    catch(e){ if(onFail) onFail("mp4_init_err"); else post({ type: "veer_frame_error", runId, reason: "mp4_init_err" }); }
+  }
+  function startHls(rawUrl, useProxy, runId, onFail){
+    curMode = "hls"; curProxyUsed = !!useProxy;
+    const srcUrl = curProxyUsed ? ("/proxy?url=" + encodeURIComponent(rawUrl)) : rawUrl;
+    if(typeof Hls === "undefined" || !Hls.isSupported()){
+      if(v.canPlayType && v.canPlayType("application/vnd.apple.mpegurl")){ v.src = srcUrl; v.load(); tryDirectPlay(); }
+      else{ if(onFail) onFail("no_hls_js"); else post({ type: "veer_frame_error", runId, reason: "no_hls_js" }); }
+      return;
+    }
+    const h = new Hls({
+      enableWorker: true, lowLatencyMode: false, startLevel: 0, startFragPrefetch: true, capLevelToPlayerSize: false,
+      maxBufferLength: smoothOn ? 50 : 30, maxMaxBufferLength: smoothOn ? 105 : 65, maxBufferSize: 60 * 1000 * 1000,
+      maxBufferHole: 1.0, maxStarvationDelay: 4, maxLoadingDelay: 4,
+      abrBandWidthFactor: smoothOn ? 0.70 : 0.78, abrBandWidthUpFactor: smoothOn ? 0.55 : 0.65,
+      manifestLoadingTimeOut: curProxyUsed ? 4000 : 2200, manifestLoadingMaxRetry: 1,
+      levelLoadingTimeOut: 7000, levelLoadingMaxRetry: 2, fragLoadingTimeOut: 14000, fragLoadingMaxRetry: 4
+    });
+    hls = h; h.loadSource(srcUrl); h.attachMedia(v);
+    h.on(Hls.Events.MANIFEST_PARSED, () => {
+      if(runId !== curRun) return;
+      emitMeta(); if(!userPicked) h.autoLevelCapping = -1;
+      post({ type: "veer_frame_levels", runId, levels: (h.levels || []).map(l => ({ height: l.height || 0, bitrate: l.bitrate || 0 })), currentLevel: h.currentLevel });
+      tryDirectPlay();
+    });
+    h.once(Hls.Events.FRAG_BUFFERED, () => { if(runId === curRun && hls === h && !userPicked){ try{ h.nextLevel = -1; }catch(e){} } });
+    h.on(Hls.Events.LEVEL_SWITCHED, (_e, d) => { if(runId === curRun && d){ const lv = h.levels && h.levels[d.level]; post({ type: "veer_frame_level", runId, level: d.level, height: lv ? (lv.height || 0) : 0 }); } });
+    h.on(Hls.Events.ERROR, (_e, data) => {
+      if(locked || runId !== curRun || !data || !data.fatal) return;
+      if(data.type === Hls.ErrorTypes.MEDIA_ERROR && hlsMediaRetries < 2){ hlsMediaRetries++; try{ h.recoverMediaError(); }catch(e){} return; }
+      const rsn = (data && data.details) || "hls_fatal";
+      if(onFail) onFail(rsn); else post({ type: "veer_frame_error", runId, reason: rsn });
+    });
+  }
+  v.addEventListener("loadedmetadata", emitMeta);
+  v.addEventListener("loadeddata", emitReady);
+  v.addEventListener("canplay", emitReady);
+  v.addEventListener("timeupdate", () => { if((v.currentTime || 0) >= 0.15 || v.videoWidth > 0) emitReady(); });
+  v.addEventListener("playing", () => {
+    emitReady();
+    if(v.videoWidth === 0 && !blackTimer){
+      const rId = curRun;
+      blackTimer = setTimeout(() => {
+        blackTimer = null;
+        if(locked || rId !== curRun || v.videoWidth > 0) return;
+        if(standaloneFailCb) standaloneFailCb("black_screen");
+        else post({ type: "veer_frame_error", runId: rId, reason: "black_screen" });
+      }, 1500);
+    }
+  });
+  v.addEventListener("resize", () => { emitReady(); if(v.videoHeight > 0) post({ type: "veer_frame_level", runId: curRun, height: v.videoHeight }); });
+  v.addEventListener("error", () => { if(locked || !curRaw || curMode !== "mp4") return; if(standaloneFailCb) standaloneFailCb("mp4_error"); else post({ type: "veer_frame_error", runId: curRun, reason: "mp4_error" }); });
+  window.addEventListener("message", (ev) => {
+    const d = ev && ev.data; if(!d || typeof d !== "object") return;
+    if(d.type === "veer_warm_load"){
+      standaloneFailCb = null; cleanupMedia(); curRun = d.runId || Date.now(); curRaw = String(d.src || "").trim();
+      smoothOn = (d.smooth !== false); userPicked = false; targetRate = parseFloat(d.rate) || 1.0;
+      if(!curRaw) return;
+      if(d.mode === "hls") startHls(curRaw, d.useProxy !== false, curRun, null);
+      else startMp4(curRaw, d.useProxy === true, curRun, null);
+    }else if(d.type === "veer_warm_stop"){ curRun = 0; curRaw = ""; cleanupMedia(); }
+    else if(d.type === "veer_set_speed" || d.type === "veer_frame_speed"){ const r = parseFloat(d.rate || d.speed); if(isFinite(r) && r > 0){ targetRate = r; applyRate(); } }
+    else if(d.type === "veer_set_level"){ if(hls && hls.levels && hls.levels.length){ const lv = typeof d.level === "number" ? d.level : -1; userPicked = (lv >= 0); hls.currentLevel = lv; hls.autoLevelCapping = -1; } }
+    else if(d.type === "veer_set_smooth"){ smoothOn = !!d.smooth; if(hls && hls.config){ hls.config.maxBufferLength = smoothOn ? 50 : 30; hls.config.maxMaxBufferLength = smoothOn ? 105 : 65; } }
+    else if(d.type === "veer_seek_rel"){ try{ v.currentTime = Math.max(0, (v.currentTime || 0) + (parseFloat(d.delta) || 0)); }catch(e){} }
+    else if(d.type === "veer_pip"){ try{ if(document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); else if(v.requestPictureInPicture) v.requestPictureInPicture().catch(() => {}); }catch(e){} }
+    else if(d.type === "veer_frame_repaint" || d.type === "veer_frame_reanchor"){ v.style.visibility = "hidden"; void v.offsetWidth; v.style.visibility = "visible"; }
+    else if(d.type === "veer_frame_toggle_play"){ if(v.paused) v.play().catch(() => {}); else v.pause(); }
+    else if(d.type === "veer_frame_play"){ v.play().catch(() => {}); }
+  });
+  const qp = new URLSearchParams(location.search);
+  const qSrc = (qp.get("src") || "").trim();
+  if(qSrc){
+    document.body.classList.add("standalone");
+    const qTitle = (qp.get("title") || "Veer Watch Player").trim(), qAlt = (qp.get("alt") || "").trim(), qMode = (qp.get("mode") || "").trim().toLowerCase();
+    document.title = qTitle; document.getElementById("barTitle").textContent = qTitle; document.getElementById("barLink").href = qSrc;
+    const isHlsUrl = (u) => /\.m3u8(\?|$|#)/i.test(u);
+    const list = [];
+    const addTry = (u, proxy) => { if(!u) return; list.push({ u, m: (u === qSrc && qMode) ? qMode : (isHlsUrl(u) ? "hls" : "mp4"), proxy }); };
+    addTry(qSrc, false); addTry(qSrc, true); if(qAlt && qAlt !== qSrc){ addTry(qAlt, true); addTry(qAlt, false); }
+    let idx = 0;
+    function nextStandalone(){
+      if(idx >= list.length) return;
+      const it = list[idx++]; cleanupMedia(); curRun = idx; curRaw = it.u;
+      standaloneFailCb = () => { nextStandalone(); };
+      if(it.m === "hls") startHls(it.u, it.proxy, curRun, standaloneFailCb); else startMp4(it.u, it.proxy, curRun, standaloneFailCb);
+      const rId = curRun; stepTimer = setTimeout(() => { if(rId === curRun && !locked && v.videoWidth === 0) nextStandalone(); }, 4500);
+    }
+    nextStandalone();
+  }else{ post({ type: "veer_warm_booted" }); }
+})();
+</script>
+</body>
+</html>
